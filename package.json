@@ -1,0 +1,12 @@
+{
+    "name": "atelier-php",
+    "private": true,
+    "engines": {
+        "node": "^24.18.0",
+        "npm": "^11.16.0"
+    },
+    "scripts": {
+        "heroku-postbuild": "npm ci --include=dev --prefix atelier-php/browser && npm run build --prefix atelier-php/browser",
+        "heroku-cleanup": "node -e \"require('node:fs').rmSync('atelier-php/browser/node_modules', {recursive: true, force: true})\""
+    }
+}

@@ -1,0 +1,118 @@
+.class-login {
+    display: grid;
+    place-items: center;
+    flex: 1;
+    padding: 28px 16px;
+    background: radial-gradient(ellipse at 50% 35%, #213123, var(--background) 48%);
+}
+
+.class-login-card { width: min(100%, 430px); padding: clamp(20px, 5vw, 36px); }
+.class-login h1, .class-dashboard h1 {
+    margin: 0;
+    font-size: clamp(1.7rem, 3.3vw, 2.45rem);
+    letter-spacing: -.04em;
+    line-height: 1.15;
+}
+
+.class-dashboard {
+    width: min(100%, 1340px);
+    margin-inline: auto;
+    padding: clamp(16px, 4vw, 42px) clamp(12px, 3.5vw, 44px);
+    display: grid;
+    align-content: start;
+    gap: 18px;
+}
+
+.class-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
+.class-refresh { border-color: var(--border); text-decoration: none; }
+.class-admin-name { color: var(--muted); font-size: .92rem; overflow-wrap: anywhere; }
+.class-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; min-width: 0; }
+.class-card h2, .class-message h2 { margin: 0; font-size: 1.15rem; line-height: 1.25; }
+.class-description { margin: .45rem 0 0; color: var(--muted); line-height: 1.5; }
+
+.class-form { display: grid; gap: 14px; margin-top: 20px; }
+.class-form > .button { min-height: 42px; }
+.class-field { display: grid; gap: 6px; min-width: 0; color: var(--muted); font-size: .9rem; }
+.class-field input, .class-field select {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background-color: var(--surface);
+    color: var(--text);
+    font: 1rem 'Segoe UI', system-ui, sans-serif;
+}
+
+.class-field select {
+    appearance: none;
+    padding-right: 34px;
+    background-image:
+        linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+        linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: calc(100% - 15px) center, calc(100% - 10px) center;
+    background-repeat: no-repeat;
+    background-size: 5px 5px;
+}
+
+.class-accounts, .class-monitor-heading { padding: clamp(12px, 2.5vw, 22px); }
+.class-account-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; margin-top: 14px; }
+.class-monitor-heading { display: flex; justify-content: space-between; align-items: end; gap: 14px; }
+.class-chapter-form { display: flex; align-items: end; gap: 8px; max-width: 100%; }
+.class-chapter-form .class-field { flex: 1; }
+.class-chapter-form .button { min-height: 42px; border-color: var(--border); }
+.class-empty { margin: 0; padding: 18px clamp(12px, 2.5vw, 22px); border-top: 1px solid var(--border); color: var(--muted); }
+
+.class-message { margin: 0; padding: 13px 15px; border: 1px solid var(--border); border-radius: 8px; line-height: 1.5; }
+.class-login-card .class-message { margin-top: 13px; }
+.class-message-error { border-color: #583b38; background: #281e1c; color: var(--error); }
+.class-credentials { border-color: #485e39; background: #1d281d; }
+.class-credentials p { margin: 7px 0 12px; color: var(--muted); }
+.class-credentials dl { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 0 0 12px; }
+.class-credentials dt { color: var(--muted); font-size: .9rem; }
+.class-credentials dd { margin: 0; overflow-wrap: anywhere; }
+.class-credentials code { color: var(--accent); user-select: all; }
+
+.class-table-scroll { overflow: auto; border-top: 1px solid var(--border); border-radius: 0 0 9px 9px; }
+.class-table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; }
+.class-table th, .class-table td { min-width: 156px; padding: 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.class-table thead th { background: var(--raised); font-size: .9rem; }
+.class-table th:first-child { position: sticky; left: 0; z-index: 1; min-width: 190px; width: 220px; border-right: 1px solid var(--border); }
+.class-table tbody th { background: var(--panel); font-weight: normal; }
+.class-table tbody tr:last-child > * { border-bottom: 0; }
+.class-table tbody tr:hover > * { background: var(--raised); }
+.class-table tbody strong { display: block; font-size: 1rem; overflow-wrap: anywhere; }
+.class-student-id { display: block; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+.class-student-actions { margin-top: 8px; }
+.class-student-actions summary { color: var(--muted); font-size: .83rem; cursor: pointer; }
+.class-student-actions summary::marker { color: var(--accent); }
+.class-student-actions p { margin: 7px 0; color: var(--muted); font-size: .83rem; line-height: 1.35; }
+.class-student-actions .button { white-space: normal; border-color: var(--border); }
+.class-status {
+    display: inline-block;
+    padding: 3px 7px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: .85rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.class-status-progress { color: var(--warning); border-color: #615036; background: #29231a; }
+.class-status-success { color: var(--accent); border-color: #485e39; background: var(--accent-dark); }
+.class-test-score, .class-attempt { display: block; margin-top: 5px; font-size: .8rem; color: var(--muted); white-space: nowrap; }
+.class-attempt { color: var(--subtle); }
+
+@media (max-width: 670px) {
+    .class-admin-name { display: none; }
+    .class-monitor-heading { align-items: start; flex-direction: column; }
+    .class-account-form { grid-template-columns: 1fr; }
+    .class-chapter-form { width: 100%; }
+    .class-table th:first-child { position: static; min-width: 165px; }
+}
+
+@media (max-width: 420px) {
+    .class-heading { align-items: start; flex-direction: column; }
+}

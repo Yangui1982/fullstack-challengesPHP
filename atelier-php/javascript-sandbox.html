@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5abOQG1gLqkmipFd3XU8lQchbQWwOSxTS3atZIky+30=' 'unsafe-eval'; worker-src blob:; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+    <title>Exécution JavaScript · Atelier PHP</title>
+</head>
+<body>
+<script>
+'use strict';
+
+// Ce texte est chargé comme Web Worker depuis le cadre à origine opaque.
+function runInWorker() {
+    'use strict';
+
+    const outputLimit = 64 * 1024;
+    const nativeReply = self.postMessage.bind(self);
+    for (const name of ['Worker', 'SharedWorker']) {
+        Object.defineProperty(self, name, { value: undefined, configurable: false, writable: false });
+    }
+
+    self.addEventListener('message', async ({ data }) => {
+        const { exercise, command, files, input } = data;
+        let output = '';
+        let truncated = false;
+
+        function describe(value) {
+            if (typeof value === 'string') return value;
+            if (typeof value === 'object' && value !== null) {
+                try {
+                    return JSON.stringify(value) ?? String(value);
+                } catch {
+                    return String(value);
+                }
+            }
+            return String(value);
+        }
+
+        function print(...values) {
+            if (truncated) return;
+            const available = outputLimit - output.length;
+            const line = values.map(describe).join(' ') + '\n';
+            output += line.slice(0, available);
+            truncated = line.length > available;
+        }
+
+        const terminal = Object.freeze({ log: print, info: print, warn: print, error: print, debug: print });
+
+        function reply(exitCode, summary) {
+            nativeReply({ output, exitCode: truncated ? null : exitCode, timedOut: false, truncated, ...(!truncated && summary ? { summary } : {}) });
+        }
+
+        if (command === 'js --version') {
+            print('JavaScript · moteur du navigateur');
+            reply(0);
+            return;
+        }
+
+        const runningTests = command === 'js ' + exercise.testsFile;
+        const demo = exercise.demo;
+        if (!runningTests && (!demo || command !== 'js ' + demo.file)) {
+            nativeReply({ error: 'Cette commande JavaScript n’est pas disponible pour cet exercice.' });
+            return;
+        }
+
+        const sources = new Map([
+            ...Object.entries(exercise.support ?? {}),
+            ...Object.entries(files),
+            [exercise.testsFile, exercise.tests],
+        ]);
+        const modules = new Map();
+        const cases = [];
+        const lines = input.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n');
+        let cursor = 0;
+
+        function readLine() {
+            return input && cursor < lines.length ? lines[cursor++] : null;
+        }
+
+        function test(label, verify) {
+            if (typeof label !== 'string' || typeof verify !== 'function') {
+                throw new TypeError('Utilise test("nom du test", fonction).');
+            }
+            cases.push({ label, verify });
+        }
+
+        function assert(condition, message = 'Assertion non vérifiée') {
+            if (!condition) throw new Error(message);
+        }
+
+        function resolve(from, specifier) {
+            if (typeof specifier !== 'string' || (!specifier.startsWith('./') && !specifier.startsWith('../'))) {
+                throw new Error('require() attend le chemin relatif d’un fichier de l’exercice.');
+            }
+            const parts = from.split('/').slice(0, -1);
+            for (const part of specifier.split('/')) {
+                if (part === '..') {
+                    if (!parts.length) throw new Error('Le chemin sort du dossier de l’exercice.');
+                    parts.pop();
+                } else if (part && part !== '.') {
+                    parts.push(part);
+                }
+            }
+            const path = parts.join('/');
+            const match = [path, path + '.js', path + '.json', path + '/index.js']
+                .find((candidate) => /\.(?:js|json)$/i.test(candidate) && sources.has(candidate));
+            if (!match) throw new Error('Module introuvable (' + specifier + ' depuis ' + from + ').');
+            return match;
+        }
+
+        function load(path) {
+            if (modules.has(path)) return modules.get(path).exports;
+            if (!sources.has(path)) throw new Error('Fichier introuvable (' + path + ').');
+            const module = { exports: {} };
+            const source = sources.get(path);
+            modules.set(path, module);
+            try {
+                if (/\.json$/i.test(path)) {
+                    module.exports = JSON.parse(source);
+                } else {
+                    let evaluate;
+                    try {
+                        evaluate = new Function('module', 'exports', 'require', 'console', 'test', 'assert', 'readLine', 'print',
+                            '"use strict";\n' + source);
+                    } catch (error) {
+                        throw new Error(path + ' · ' + error.message);
+                    }
+                    evaluate(module, module.exports, (specifier) => load(resolve(path, specifier)), terminal, test, assert, readLine, print);
+                }
+            } catch (error) {
+                modules.delete(path);
+                throw error;
+            }
+            return module.exports;
+        }
+
+        try {
+            load(runningTests ? exercise.testsFile : demo.file);
+            if (!runningTests) {
+                reply(0);
+                return;
+            }
+
+            let passed = 0;
+            const checks = cases.slice();
+            for (const { label, verify } of checks) {
+                try {
+                    if (await verify() === false) {
+                        print('[ECHEC]', label);
+                    } else {
+                        passed++;
+                        print('[OK]', label);
+                    }
+                } catch (error) {
+                    print('[ECHEC]', label + ' · ' + (error?.message ?? String(error)));
+                }
+                if (truncated) break;
+            }
+            if (checks.length) print('Résultat : ' + passed + '/' + checks.length + ' tests réussis.');
+            const summary = checks.length === exercise.testCount ? { passed, total: checks.length } : undefined;
+            reply(passed === checks.length ? 0 : 1, summary);
+        } catch (error) {
+            print('[ERREUR]', error?.message ?? String(error));
+            reply(1);
+        }
+    }, { once: true });
+}
+
+function receive(event) {
+    if (window.parent === window || window.origin !== 'null' || event.source !== window.parent
+        || event.origin !== new URL(location.href).origin || event.data?.kind !== 'atelier-javascript' || event.ports.length !== 1) {
+        return;
+    }
+    window.removeEventListener('message', receive);
+
+    const port = event.ports[0];
+    const url = URL.createObjectURL(new Blob(['(' + runInWorker.toString() + ')();'], { type: 'text/javascript' }));
+    let worker;
+    let timeout;
+    let finished = false;
+
+    function finish(result) {
+        if (finished) return;
+        finished = true;
+        window.clearTimeout(timeout);
+        worker?.terminate();
+        URL.revokeObjectURL(url);
+        port.postMessage(result);
+        port.close();
+    }
+
+    try {
+        worker = new Worker(url);
+        timeout = window.setTimeout(() => finish({ output: '', exitCode: null, timedOut: true, truncated: false }), 5000);
+        worker.addEventListener('message', ({ data }) => {
+            if (typeof data?.error === 'string') {
+                finish({ error: data.error.slice(0, 1000) });
+            } else if (typeof data?.output === 'string' && data.output.length <= 64 * 1024
+                && (data.exitCode === null || Number.isInteger(data.exitCode))
+                && typeof data.timedOut === 'boolean' && typeof data.truncated === 'boolean') {
+                const { output, exitCode, timedOut, truncated, summary } = data;
+                const result = { output, exitCode, timedOut, truncated };
+                if (Number.isInteger(summary?.passed) && Number.isInteger(summary?.total)
+                    && summary.passed >= 0 && summary.passed <= summary.total && summary.total > 0) {
+                    result.summary = { passed: summary.passed, total: summary.total };
+                }
+                finish(result);
+            } else {
+                finish({ error: 'Le moteur JavaScript a envoyé un résultat invalide.' });
+            }
+        }, { once: true });
+        worker.addEventListener('error', () => {
+            finish({ error: 'Le moteur JavaScript n’a pas pu lancer cet exercice.' });
+        }, { once: true });
+        worker.postMessage(event.data);
+    } catch {
+        finish({ error: 'Impossible d’ouvrir l’environnement JavaScript dans ce navigateur.' });
+    }
+}
+
+window.addEventListener('message', receive);
+</script>
+</body>
+</html>

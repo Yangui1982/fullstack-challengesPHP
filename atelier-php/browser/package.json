@@ -1,0 +1,20 @@
+{
+  "name": "atelier-php-browser",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "engines": {
+    "node": ">=24.18.0",
+    "npm": ">=11.16.0"
+  },
+  "dependencies": {
+    "@php-wasm/universal": "3.1.68",
+    "@php-wasm/util": "3.1.68",
+    "@php-wasm/web-8-4": "3.1.68"
+  },
+  "devDependencies": {
+    "vite": "8.3.2"
+  }
+}

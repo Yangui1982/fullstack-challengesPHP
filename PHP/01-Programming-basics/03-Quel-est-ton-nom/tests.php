@@ -23,7 +23,8 @@ function test_equal(string $label, mixed $actual, mixed $expected): void
 
 function run_interface(string $input): array
 {
-    $command = [PHP_BINARY, __DIR__ . '/lib/interface.php'];
+    // WebAssembly fournit le programme PHP par l’intermédiaire du moteur de l’atelier.
+    $command = [PHP_BINARY ?: 'php', __DIR__ . '/lib/interface.php'];
     $descriptors = [
         0 => ['pipe', 'r'],
         1 => ['pipe', 'w'],
