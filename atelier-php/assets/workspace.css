@@ -115,6 +115,7 @@ code, kbd { font-family: var(--mono); }
 .course-progress { display: flex; gap: 4px; margin: 11px 9px 16px; }
 .course-progress > span { flex: 1; height: 3px; border-radius: 2px; background: #344038; }
 .course-progress > .done { background: var(--accent); }
+.course-link { justify-content: flex-start; margin-bottom: 5px; }
 .exercise-list { display: grid; gap: 4px; }
 .chapter-group + .chapter-group { margin-top: 6px; border-top: 1px solid var(--border); }
 .chapter-title { padding: 8px 9px; color: var(--text); font-size: .88rem; font-weight: 650; cursor: pointer; }

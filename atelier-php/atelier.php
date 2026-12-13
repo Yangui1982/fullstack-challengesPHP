@@ -3,11 +3,15 @@
 declare(strict_types=1);
 
 use function AtelierPhp\Classroom\classCsrf;
+use function AtelierPhp\Classroom\classHttps;
 use function AtelierPhp\Classroom\classMode;
 use function AtelierPhp\Classroom\classOnline;
+use function AtelierPhp\Classroom\classStore;
 use function AtelierPhp\Classroom\classUrl;
 use function AtelierPhp\Classroom\centralTransportAllowed;
 use function AtelierPhp\Classroom\clientIdentity;
+use function AtelierPhp\Classroom\completeLesson;
+use function AtelierPhp\Classroom\lessonCompleted;
 use function AtelierPhp\Classroom\webStudentSession;
 use function AtelierPhp\localOrigin;
 
@@ -19,6 +23,11 @@ require_once __DIR__ . '/private/class-mode.php';
 $student = null;
 $logoutCsrf = '';
 $storageKey = 'atelier-php.v1';
+$lessonChapter = '01-bases';
+$lessonUrl = 'atelier.php?cours=' . $lessonChapter;
+$requestedLesson = $_GET['cours'] ?? null;
+$showLesson = $requestedLesson === $lessonChapter;
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 try {
     $mode = classMode();
@@ -68,6 +77,75 @@ try {
         session_write_close();
     }
     $exercises = require __DIR__ . '/curriculum.php';
+
+    $otherExercises = array_filter($exercises, static fn (array $exercise): bool => $exercise['chapter']['id'] !== $lessonChapter);
+    $hasLesson = count($otherExercises) !== count($exercises);
+    if ($requestedLesson !== null && (!$showLesson || !$hasLesson)) {
+        http_response_code(404);
+        exit('Cours introuvable.');
+    }
+    if ($method === 'POST' && (!$showLesson || ($_POST['action'] ?? null) !== 'complete-lesson')) {
+        http_response_code(400);
+        exit('Action inconnue.');
+    }
+
+    if ($hasLesson) {
+        // The online course follows the student's account. Local installations remember this browser.
+        $lessonCookie = 'atelier_cours_bases';
+        $localCompletion = hash('sha256', $storageKey);
+        $lessonCompleted = $browserRuntime
+            ? lessonCompleted(classStore(), $student['id'], $lessonChapter)
+            : ($_COOKIE[$lessonCookie] ?? null) === $localCompletion;
+
+        if ($showLesson) {
+            $lessonCsrf = $student === null ? classCsrf() : $logoutCsrf;
+            if ($student === null) {
+                session_write_close();
+            }
+
+            if ($method === 'POST') {
+                $token = $_POST['csrf'] ?? null;
+                if (!is_string($token) || !hash_equals($lessonCsrf, $token)) {
+                    http_response_code(403);
+                    exit('Le formulaire a expiré. Rouvre le cours pour continuer.');
+                }
+
+                if ($browserRuntime) {
+                    completeLesson(classStore(), $student['id'], $lessonChapter);
+                } else {
+                    $directory = dirname(str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/'));
+                    setcookie($lessonCookie, $localCompletion, [
+                        'expires' => time() + 365 * 86400,
+                        'path' => rtrim($directory, '/') . '/',
+                        'secure' => classHttps(),
+                        'httponly' => true,
+                        'samesite' => 'Lax',
+                    ]);
+                }
+                header('Location: atelier.php', true, 303);
+                exit;
+            }
+
+            $lesson = require __DIR__ . '/private/lesson-01-bases.php';
+            require __DIR__ . '/private/lesson-view.php';
+            exit;
+        }
+
+        if (!$lessonCompleted) {
+            $brief = $_GET['consignes'] ?? null;
+            $lockedBrief = is_string($brief) && isset($exercises[$brief]) && !isset($otherExercises[$brief]);
+            if ($lockedBrief || ($brief === null && $otherExercises === [])) {
+                header('Location: ' . $lessonUrl, true, 302);
+                exit;
+            }
+            $exercises = $otherExercises;
+        }
+    }
+} catch (PDOException $error) {
+    error_log($error->getMessage());
+    http_response_code(503);
+    header('Content-Type: text/plain; charset=UTF-8');
+    exit('Le suivi de classe est momentanément indisponible.');
 } catch (RuntimeException $error) {
     http_response_code(500);
     header('Content-Type: text/plain; charset=UTF-8');
@@ -150,6 +228,9 @@ header('Content-Type: text/html; charset=UTF-8');
                     <span id="progress-count" class="secondary-text"></span>
                 </div>
                 <div class="course-progress" id="course-progress" role="img"></div>
+                <?php if ($hasLesson): ?>
+                    <a class="button button-quiet course-link" href="<?= htmlspecialchars($lessonUrl, ENT_QUOTES, 'UTF-8') ?>">Cours du chapitre 01</a>
+                <?php endif; ?>
                 <nav aria-label="Chapitres et exercices" id="exercises"></nav>
             </section>
 

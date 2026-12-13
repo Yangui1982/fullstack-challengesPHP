@@ -173,6 +173,32 @@ function createClassTables(PDO $db, string $identity, string $integer): void
         SQL);
 }
 
+function ensureLessonTable(PDO $db): void
+{
+    $postgres = isPostgres($db);
+    $lookup = $postgres
+        ? "SELECT to_regclass('lesson_completions')"
+        : "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'lesson_completions'";
+    if ($db->query($lookup)->fetchColumn()) {
+        return;
+    }
+
+    // Keep this additive table independent of the original class schema version.
+    storeTransaction($db, static function () use ($db, $postgres): void {
+        if ($postgres) {
+            $db->query("SELECT pg_advisory_xact_lock(hashtext('atelier_php.lesson_completions'))")->closeCursor();
+        }
+        $integer = $postgres ? 'BIGINT' : 'INTEGER';
+        $db->exec(<<<SQL
+            CREATE TABLE IF NOT EXISTS lesson_completions (
+                user_id $integer NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+                chapter_id TEXT NOT NULL,
+                PRIMARY KEY (user_id, chapter_id)
+            );
+            SQL);
+    });
+}
+
 function storeTransaction(PDO $db, callable $work): mixed
 {
     $db->exec(isPostgres($db) ? 'BEGIN' : 'BEGIN IMMEDIATE');

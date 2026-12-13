@@ -75,6 +75,24 @@ function listProgress(PDO $db): array
     return $progress;
 }
 
+function lessonCompleted(PDO $db, int $userId, string $chapterId): bool
+{
+    ensureLessonTable($db);
+    $query = $db->prepare('SELECT 1 FROM lesson_completions WHERE user_id = ? AND chapter_id = ?');
+    $query->execute([$userId, $chapterId]);
+    return $query->fetchColumn() !== false;
+}
+
+function completeLesson(PDO $db, int $userId, string $chapterId): void
+{
+    ensureLessonTable($db);
+    $query = $db->prepare(<<<'SQL'
+        INSERT INTO lesson_completions (user_id, chapter_id) VALUES (?, ?)
+        ON CONFLICT(user_id, chapter_id) DO NOTHING
+        SQL);
+    $query->execute([$userId, $chapterId]);
+}
+
 function generatedPassword(): string
 {
     return rtrim(strtr(base64_encode(random_bytes(18)), '+/', '-_'), '=');

@@ -74,12 +74,16 @@ for (const exercise of exercises) {
 }
 
 function saveWorkspace() {
-    const drafts = Object.fromEntries([...state].map(([id, draft]) => [id, {
-        files: draft.files,
-        file: draft.file,
-        revision: draft.revision,
-        test: draft.test,
-    }]));
+    // Keep saved drafts for exercises hidden until their chapter's course is completed.
+    const drafts = { ...saved.exercises };
+    for (const [id, draft] of state) {
+        drafts[id] = {
+            files: draft.files,
+            file: draft.file,
+            revision: draft.revision,
+            test: draft.test,
+        };
+    }
     try {
         localStorage.setItem(storageKey, JSON.stringify({ active: active.exercise.id, exercises: drafts }));
         showStorageStatus('Brouillons enregistrés');
