@@ -8,7 +8,7 @@ declare(strict_types=1);
  */
 function coach_answer(string $your_message): string
 {
-    // TODO : traiter la phrase de sortie, les questions et les affirmations.
+  // TODO : traiter la phrase de sortie, les questions et les affirmations.
     return '';
 }
 
