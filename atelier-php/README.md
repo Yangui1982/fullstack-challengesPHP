@@ -107,6 +107,8 @@ Ouvre [la page d’accueil](http://127.0.0.1:8000/) et clique sur **Ouvrir l’a
 
 ## Coder et tester
 
+Dans un cours, **Essayer dans l’atelier** ouvre l’éditeur et le terminal avec le code de l’exemple. Clique sur **Exécuter** ou saisis la commande PHP affichée dans le terminal. Tu peux modifier le code, le relancer et rétablir l’exemple avec **Réinitialiser**.
+
 1. Choisis un exercice dans **Parcours** et lis les **Consignes**.
 2. Ouvre un fichier dans l’explorateur et complète le code dans l’éditeur.
 3. Depuis la racine de l’exercice, tape `php tests.php` pour un exercice PHP ou `js tests.js` pour un exercice JavaScript, puis appuie sur **Entrée**. Au départ, certains tests échouent puisque les fonctions sont à compléter.
@@ -292,7 +294,7 @@ Les fichiers de configuration sont chargés dans l’ordre de leur nom. Pour ajo
 L’atelier ouvre les fichiers de `files` dans l’éditeur, propose un lien vers l’énoncé et affiche `tests.php` en lecture seule. La commande `php tests.php` exécute ce dernier fichier avec le code saisi par l’élève.
 
 - Pour afficher un score chiffré, indique `testCount` et fais terminer la sortie des tests par une ligne comme `Résultat : 1/2 tests réussis.`. Sans `testCount`, l’atelier indique la réussite ou l’échec d’après le code de sortie.
-- Si tes tests utilisent des fichiers annexes, déclare leurs chemins dans `support`, par exemple `'support' => ['fixtures/cas.json']`. L’atelier les rend disponibles pendant l’exécution.
+- Si tes tests utilisent des fichiers annexes, déclare leurs chemins dans `support`, par exemple `'support' => ['fixtures/cas.json']`. L’atelier les affiche en lecture seule et les rend disponibles pendant l’exécution.
 - Pour proposer un programme d’essai PHP, ajoute `demo` avec un `file` déjà déclaré dans `files`. Utilise `'interactive' => true` si le programme lit `STDIN`. Le terminal affiche les invites écrites par le programme. Des exemples de programmes d’essai figurent dans [01-bases.php](chapitres/01-bases.php).
 
 ### 3. Vérifier l’ajout

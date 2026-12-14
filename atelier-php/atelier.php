@@ -23,10 +23,11 @@ require_once __DIR__ . '/private/class-mode.php';
 $student = null;
 $logoutCsrf = '';
 $storageKey = 'atelier-php.v1';
-$lessonChapter = '01-bases';
-$lessonUrl = 'atelier.php?cours=' . $lessonChapter;
+$lessons = [
+    '01-bases' => ['title' => 'Bases de la programmation', 'cookie' => 'atelier_cours_bases'],
+    '02-flux' => ['title' => 'Conditions, boucles et tableaux', 'cookie' => 'atelier_cours_flux'],
+];
 $requestedLesson = $_GET['cours'] ?? null;
-$showLesson = $requestedLesson === $lessonChapter;
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 try {
@@ -76,70 +77,76 @@ try {
         $storageKey .= '.' . hash('sha256', classUrl() . '|' . $student['id']);
         session_write_close();
     }
-    $exercises = require __DIR__ . '/curriculum.php';
-
-    $otherExercises = array_filter($exercises, static fn (array $exercise): bool => $exercise['chapter']['id'] !== $lessonChapter);
-    $hasLesson = count($otherExercises) !== count($exercises);
-    if ($requestedLesson !== null && (!$showLesson || !$hasLesson)) {
+    if ($requestedLesson !== null && (!is_string($requestedLesson) || !isset($lessons[$requestedLesson]))) {
         http_response_code(404);
         exit('Cours introuvable.');
     }
-    if ($method === 'POST' && (!$showLesson || ($_POST['action'] ?? null) !== 'complete-lesson')) {
+    if ($method === 'POST' && ($requestedLesson === null || ($_POST['action'] ?? null) !== 'complete-lesson')) {
         http_response_code(400);
         exit('Action inconnue.');
     }
 
-    if ($hasLesson) {
-        // The online course follows the student's account. Local installations remember this browser.
-        $lessonCookie = 'atelier_cours_bases';
-        $localCompletion = hash('sha256', $storageKey);
-        $lessonCompleted = $browserRuntime
-            ? lessonCompleted(classStore(), $student['id'], $lessonChapter)
-            : ($_COOKIE[$lessonCookie] ?? null) === $localCompletion;
+    $exercises = require __DIR__ . '/curriculum.php';
+    $exerciseChapters = array_column(array_column($exercises, 'chapter'), 'id');
+    $localCompletion = hash('sha256', $storageKey);
+    $isLessonCompleted = static fn (string $chapter): bool => $browserRuntime
+        ? lessonCompleted(classStore(), $student['id'], $chapter)
+        : ($_COOKIE[$lessons[$chapter]['cookie']] ?? null) === $localCompletion;
 
-        if ($showLesson) {
-            $lessonCsrf = $student === null ? classCsrf() : $logoutCsrf;
-            if ($student === null) {
-                session_write_close();
+    if ($requestedLesson !== null) {
+        $lessonChapter = $requestedLesson;
+        $lessonUrl = 'atelier.php?cours=' . $lessonChapter;
+        $lessonHasExercises = in_array($lessonChapter, $exerciseChapters, true);
+        $lessonCsrf = $student === null ? classCsrf() : $logoutCsrf;
+        if ($student === null) {
+            session_write_close();
+        }
+
+        if ($method === 'POST') {
+            $token = $_POST['csrf'] ?? null;
+            if (!is_string($token) || !hash_equals($lessonCsrf, $token)) {
+                http_response_code(403);
+                exit('Le formulaire a expiré. Rouvre le cours pour continuer.');
             }
 
-            if ($method === 'POST') {
-                $token = $_POST['csrf'] ?? null;
-                if (!is_string($token) || !hash_equals($lessonCsrf, $token)) {
-                    http_response_code(403);
-                    exit('Le formulaire a expiré. Rouvre le cours pour continuer.');
-                }
-
-                if ($browserRuntime) {
-                    completeLesson(classStore(), $student['id'], $lessonChapter);
-                } else {
-                    $directory = dirname(str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/'));
-                    setcookie($lessonCookie, $localCompletion, [
-                        'expires' => time() + 365 * 86400,
-                        'path' => rtrim($directory, '/') . '/',
-                        'secure' => classHttps(),
-                        'httponly' => true,
-                        'samesite' => 'Lax',
-                    ]);
-                }
-                header('Location: atelier.php', true, 303);
-                exit;
+            if ($browserRuntime) {
+                completeLesson(classStore(), $student['id'], $lessonChapter);
+            } else {
+                $directory = dirname(str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/'));
+                setcookie($lessons[$lessonChapter]['cookie'], $localCompletion, [
+                    'expires' => time() + 365 * 86400,
+                    'path' => rtrim($directory, '/') . '/',
+                    'secure' => classHttps(),
+                    'httponly' => true,
+                    'samesite' => 'Lax',
+                ]);
             }
-
-            $lesson = require __DIR__ . '/private/lesson-01-bases.php';
-            require __DIR__ . '/private/lesson-view.php';
+            header('Location: atelier.php', true, 303);
             exit;
         }
 
-        if (!$lessonCompleted) {
-            $brief = $_GET['consignes'] ?? null;
-            $lockedBrief = is_string($brief) && isset($exercises[$brief]) && !isset($otherExercises[$brief]);
-            if ($lockedBrief || ($brief === null && $otherExercises === [])) {
-                header('Location: ' . $lessonUrl, true, 302);
-                exit;
-            }
-            $exercises = $otherExercises;
+        $lessonCompleted = $isLessonCompleted($lessonChapter);
+        $lesson = require __DIR__ . '/private/lesson-' . $lessonChapter . '.php';
+        require __DIR__ . '/private/lesson-view.php';
+        exit;
+    }
+
+    $lockedChapters = [];
+    foreach (array_keys($lessons) as $chapter) {
+        if (in_array($chapter, $exerciseChapters, true) && !$isLessonCompleted($chapter)) {
+            $lockedChapters[$chapter] = true;
         }
+    }
+    $brief = $_GET['consignes'] ?? null;
+    $briefChapter = is_string($brief) ? ($exercises[$brief]['chapter']['id'] ?? null) : null;
+    if ($briefChapter !== null && isset($lockedChapters[$briefChapter])) {
+        header('Location: atelier.php?cours=' . $briefChapter, true, 302);
+        exit;
+    }
+    $exercises = array_filter($exercises, static fn (array $exercise): bool => !isset($lockedChapters[$exercise['chapter']['id']]));
+    if ($brief === null && $exercises === []) {
+        header('Location: atelier.php?cours=' . array_key_first($lockedChapters), true, 302);
+        exit;
     }
 } catch (PDOException $error) {
     error_log($error->getMessage());
@@ -167,12 +174,8 @@ if (isset($_GET['consignes'])) {
 }
 
 $workspace = [
-    'exercises' => array_values(array_map(static function (array $exercise) use ($browserRuntime, $phpInteractiveAvailable): array {
+    'exercises' => array_values(array_map(static function (array $exercise): array {
         unset($exercise['sourceDir'], $exercise['originalReadme']);
-        $interactiveDemo = $phpInteractiveAvailable && ($exercise['demo']['interactive'] ?? false);
-        if (!$browserRuntime && !$interactiveDemo && ($exercise['language'] ?? 'php') !== 'javascript') {
-            unset($exercise['support']);
-        }
         return $exercise;
     }, $exercises)),
     'runnerUnavailable' => $browserRuntime
@@ -228,9 +231,11 @@ header('Content-Type: text/html; charset=UTF-8');
                     <span id="progress-count" class="secondary-text"></span>
                 </div>
                 <div class="course-progress" id="course-progress" role="img"></div>
-                <?php if ($hasLesson): ?>
-                    <a class="button button-quiet course-link" href="<?= htmlspecialchars($lessonUrl, ENT_QUOTES, 'UTF-8') ?>">Cours du chapitre 01</a>
-                <?php endif; ?>
+                <nav class="course-links" aria-label="Cours des chapitres">
+                    <?php foreach ($lessons as $chapter => $course): ?>
+                        <a class="button button-quiet course-link" href="atelier.php?cours=<?= htmlspecialchars($chapter, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($course['title'], ENT_QUOTES, 'UTF-8') ?></a>
+                    <?php endforeach; ?>
+                </nav>
                 <nav aria-label="Chapitres et exercices" id="exercises"></nav>
             </section>
 
@@ -266,10 +271,10 @@ header('Content-Type: text/html; charset=UTF-8');
                             </div>
                         </div>
                         <div class="editor-body">
-                            <div class="editor-gutter" aria-hidden="true"><div id="line-numbers"></div></div>
+                            <div class="editor-gutter" aria-hidden="true"><div id="line-numbers" class="editor-line-numbers"></div></div>
                             <div class="editor-surface">
-                                <pre id="code-highlight" aria-hidden="true"></pre>
-                                <textarea id="code-input" aria-label="Code PHP" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+                                <pre id="code-highlight" class="editor-highlight" aria-hidden="true"></pre>
+                                <textarea id="code-input" class="editor-input" aria-label="Code PHP" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
                             </div>
                         </div>
                     </section>

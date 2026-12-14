@@ -212,7 +212,7 @@ async function readChildInput(api) {
     return input + decoder.decode();
 }
 
-async function enableNameInterface(parent, child, inputFiles) {
+async function enableInterfaceProcess(parent, child, inputFiles) {
     populateFiles(child, inputFiles);
     const filename = 'lib/interface.php';
     await parent.setSpawnHandler(createSpawnHandler(async (args, api) => {
@@ -266,8 +266,8 @@ async function execute({ exercise, command, files, input = '', cwd = '', interac
     const loader = await getPHPLoaderModule();
     const php = await createPhp(loader, interactive);
     if (!version) populateFiles(php, programFiles);
-    if (tests && exercise.id === 'nom') {
-        await enableNameInterface(php, await createPhp(loader), programFiles);
+    if (tests && ['nom', 'tri-classe'].includes(exercise.id)) {
+        await enableInterfaceProcess(php, await createPhp(loader), programFiles);
     }
 
     self.postMessage({ type: 'ready' });

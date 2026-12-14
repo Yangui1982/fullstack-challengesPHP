@@ -56,10 +56,12 @@ for (const exercise of exercises) {
     const files = Object.fromEntries(Object.entries(exercise.files).map(([file, source]) => [
         file, typeof previous?.files?.[file] === 'string' ? previous.files[file] : source,
     ]));
-    const fileNames = [...Object.keys(files), exercise.testsFile];
+    const readOnlyFiles = new Map([[exercise.testsFile, exercise.tests], ...Object.entries(exercise.support ?? {})]);
+    const fileNames = [...Object.keys(files), ...readOnlyFiles.keys()];
     state.set(exercise.id, {
         exercise,
         files,
+        readOnlyFiles,
         fileNames,
         file: fileNames.includes(previous?.file) ? previous.file : fileNames[0],
         revision: Number.isSafeInteger(previous?.revision) ? previous.revision : 0,
@@ -161,7 +163,7 @@ const editor = new PhpEditor({
     highlight: byId('code-highlight'),
     lineNumbers: byId('line-numbers'),
     onChange(value) {
-        if (active.file !== active.exercise.testsFile && active.files[active.file] !== value) {
+        if (!active.readOnlyFiles.has(active.file) && active.files[active.file] !== value) {
             active.files[active.file] = value;
             active.revision += 1;
             elements.reset.disabled = value === starter(active);
@@ -178,6 +180,10 @@ function starter(draft) {
     return draft.exercise.files[draft.file].replace(/\r\n?/g, '\n');
 }
 
+function fileContents(draft) {
+    return draft.readOnlyFiles.get(draft.file) ?? draft.files[draft.file];
+}
+
 function fileName(path) {
     return path.split('/').pop();
 }
@@ -190,7 +196,7 @@ function fileButton(file, className) {
     button.dataset.file = file;
     button.title = file;
     button.append(icon, node('span', 'file-name', fileName(file)));
-    if (file === active.exercise.testsFile) {
+    if (active.readOnlyFiles.has(file)) {
         button.setAttribute('aria-label', file + ', lecture seule');
         if (className.startsWith('tree-file')) {
             const mark = node('span', 'lock-mark', 'lecture');
@@ -229,12 +235,13 @@ function renderFiles() {
 
 function openFile(file) {
     active.file = file;
-    const readOnly = file === active.exercise.testsFile;
+    const readOnly = active.readOnlyFiles.has(file);
+    const source = fileContents(active);
     editor.setReadOnly(readOnly);
-    editor.setValue(readOnly ? active.exercise.tests : active.files[file]);
+    editor.setValue(source);
     byId('code-input').setAttribute('aria-label', file + (readOnly ? ', lecture seule' : ', code ' + languageLabel(active)));
     byId('file-path').textContent = file + (readOnly ? ' · lecture seule' : '');
-    elements.reset.disabled = readOnly || active.files[file].replace(/\r\n?/g, '\n') === starter(active);
+    elements.reset.disabled = readOnly || source.replace(/\r\n?/g, '\n') === starter(active);
     for (const button of document.querySelectorAll('[data-file]')) {
         button.setAttribute('aria-current', String(button.dataset.file === file));
     }
@@ -799,6 +806,7 @@ byId('clear-terminal').addEventListener('click', () => {
 });
 
 elements.reset.addEventListener('click', () => {
+    if (active.readOnlyFiles.has(active.file)) return;
     if (!window.confirm('Rétablir le contenu de départ de ' + active.file + ' ?')) return;
     active.files[active.file] = active.exercise.files[active.file];
     active.revision += 1;
@@ -809,7 +817,7 @@ elements.reset.addEventListener('click', () => {
 });
 
 byId('download-file').addEventListener('click', () => {
-    const source = active.file === active.exercise.testsFile ? active.exercise.tests : active.files[active.file];
+    const source = fileContents(active);
     const link = node('a');
     link.download = fileName(active.file);
     link.href = URL.createObjectURL(new Blob([source], { type: 'text/plain;charset=utf-8' }));

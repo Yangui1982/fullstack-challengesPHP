@@ -22,6 +22,7 @@ function showSlide(position, moveFocus = true) {
     next.disabled = activeSlide === slides.length - 1;
     counter.textContent = `Diapositive ${activeSlide + 1} / ${slides.length}`;
     progress.value = activeSlide + 1;
+    deck.dispatchEvent(new Event('lesson-slide-change'));
 
     if (moveFocus) slides[activeSlide].querySelector('h2').focus();
 }
@@ -35,7 +36,7 @@ next.addEventListener('click', () => showSlide(activeSlide + 1));
 
 document.addEventListener('keydown', (event) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
-        || event.target.closest('input, textarea, select, pre, [contenteditable]')) return;
+        || event.target.closest('input, textarea, select, pre, [contenteditable], #lesson-playground')) return;
 
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();

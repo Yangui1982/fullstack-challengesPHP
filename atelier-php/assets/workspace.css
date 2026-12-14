@@ -104,7 +104,7 @@ code, kbd { font-family: var(--mono); }
 .layout { flex: 1; display: grid; grid-template-columns: 231px minmax(0, 1fr); min-height: 0; }
 .sidebar { display: flex; flex-direction: column; overflow: auto; background: var(--sidebar); border-right: 1px solid var(--border); padding: 24px 12px 12px; }
 .sidebar-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 9px; }
-.sidebar-heading h2, .eyebrow, .terminal-toolbar h2, .brief-bar h2 {
+.sidebar-heading h2, .eyebrow, .terminal-toolbar :is(h2, h3), .brief-bar h2 {
     margin: 0;
     color: var(--muted);
     font: 650 .77rem var(--mono);
@@ -115,7 +115,8 @@ code, kbd { font-family: var(--mono); }
 .course-progress { display: flex; gap: 4px; margin: 11px 9px 16px; }
 .course-progress > span { flex: 1; height: 3px; border-radius: 2px; background: #344038; }
 .course-progress > .done { background: var(--accent); }
-.course-link { justify-content: flex-start; margin-bottom: 5px; }
+.course-links { display: grid; gap: 5px; margin-bottom: 5px; }
+.course-link { justify-content: flex-start; white-space: normal; }
 .exercise-list { display: grid; gap: 4px; }
 .chapter-group + .chapter-group { margin-top: 6px; border-top: 1px solid var(--border); }
 .chapter-title { padding: 8px 9px; color: var(--text); font-size: .88rem; font-weight: 650; cursor: pointer; }
@@ -194,7 +195,7 @@ code, kbd { font-family: var(--mono); }
 
 .editor-body { --editor-line: 23px; --editor-padding: 13px; display: flex; flex: 1; min-height: 0; background: #131915; }
 .editor-gutter { width: 47px; flex: 0 0 47px; overflow: hidden; border-right: 1px solid #252f28; color: #87988c; }
-#line-numbers, #code-highlight, #code-input {
+.editor-line-numbers, .editor-highlight, .editor-input {
     margin: 0;
     font: .88rem / var(--editor-line) var(--mono);
     letter-spacing: 0;
@@ -202,14 +203,14 @@ code, kbd { font-family: var(--mono); }
     font-variant-ligatures: none;
     tab-size: 4;
 }
-#line-numbers { padding: var(--editor-padding) 9px; text-align: right; white-space: pre; user-select: none; }
+.editor-line-numbers { padding: var(--editor-padding) 9px; text-align: right; white-space: pre; user-select: none; }
 .editor-surface { flex: 1; min-width: 0; min-height: 0; position: relative; overflow: hidden; }
-#code-highlight, #code-input { padding: var(--editor-padding); border: 0; white-space: pre; }
-#code-highlight { position: absolute; top: 0; left: 0; min-width: 100%; min-height: 100%; color: #dee9e0; pointer-events: none; }
-#code-input { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; overflow: auto; background: transparent; color: transparent; caret-color: var(--accent); border-radius: 0; }
-#code-input:focus-visible { outline: 1px solid #657b56; outline-offset: -1px; }
-#code-input::selection { color: transparent; background: #829e7859; }
-#code-input[readonly] { caret-color: var(--muted); }
+.editor-highlight, .editor-input { padding: var(--editor-padding); border: 0; white-space: pre; }
+.editor-highlight { position: absolute; top: 0; left: 0; min-width: 100%; min-height: 100%; color: #dee9e0; pointer-events: none; }
+.editor-input { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; overflow: auto; background: transparent; color: transparent; caret-color: var(--accent); border-radius: 0; }
+.editor-input:focus-visible { outline: 1px solid #657b56; outline-offset: -1px; }
+.editor-input::selection { color: transparent; background: #829e7859; }
+.editor-input[readonly] { caret-color: var(--muted); }
 .php-tag { color: #c9adfc; }
 .php-comment { color: #8d9f91; }
 .php-string { color: #e5bf91; }
@@ -220,7 +221,7 @@ code, kbd { font-family: var(--mono); }
 .php-operator { color: #b7c8b9; }
 
 .terminal-toolbar { background: var(--panel); }
-.terminal-toolbar h2 { display: flex; align-items: center; gap: 8px; }
+.terminal-toolbar :is(h2, h3) { display: flex; align-items: center; gap: 8px; }
 .terminal-icon { color: var(--accent); font: bold .92rem var(--mono); letter-spacing: -.09em; }
 .terminal-screen { flex: 1; overflow: auto; min-height: 74px; padding: 12px; background: #111613; font: .82rem/1.53 var(--mono); color: var(--text); }
 .terminal-line { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.53em; }
@@ -311,7 +312,7 @@ dialog::backdrop { background: #030805b3; }
     .terminal-toolbar { padding-inline: 7px; }
     .toolbar-actions { gap: 0; }
     .editor-gutter { width: 34px; flex-basis: 34px; }
-    #line-numbers { padding-right: 6px; }
+    .editor-line-numbers { padding-right: 6px; }
     .editor-body { --editor-padding: 9px; }
 }
 

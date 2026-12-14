@@ -18,13 +18,14 @@ return [
         ],
         [
             'title' => 'Exécuter un fichier PHP',
-            'lead' => 'Le terminal lance le fichier PHP que tu lui indiques. Place-toi dans le dossier du fichier avant de taper la commande.',
+            'lead' => 'Clique sur « Essayer dans l’atelier » pour ouvrir `test.php` dans l’éditeur du cours. Le terminal intégré affiche ce que le programme écrit avec `echo`.',
             'points' => [
-                'Si tu as créé ce fichier sur ton poste, tape `php test.php`, puis appuie sur Entrée.',
+                'Clique sur « Exécuter » ou tape `php test.php` dans le terminal. Modifie ensuite le message dans l’éditeur et relance le programme.',
                 'Dans le premier exercice de l’atelier, tape `php essais.php` pour exécuter le fichier fourni.',
                 'Sur un poste avec XAMPP, le PHP en ligne de commande est fourni avec l’installation. Il peut exécuter un script sans démarrer Apache.',
             ],
             'codeLabel' => 'test.php',
+            'exampleFile' => 'test.php',
             'code' => <<<'PHP'
                 <?php
                 echo "Bonjour le BTS SIO !\n";
@@ -224,7 +225,11 @@ return [
                         return 'Petit groupe';
                     }
                 }
+
+                echo categorie(8) . PHP_EOL;
+                echo categorie(12) . PHP_EOL;
                 PHP,
+            'output' => "Petit groupe\nGrand groupe",
             'questions' => [
                 ['prompt' => 'Que renvoie `categorie(10)` ?', 'answer' => '`Grand groupe`, car `10 >= 10` vaut `true`.'],
             ],
@@ -274,6 +279,7 @@ return [
                 'Lis le résultat des tests, corrige une chose à la fois, puis relance-les.',
             ],
             'codeLabel' => 'Terminal',
+            'runnable' => false,
             'code' => 'php tests.php',
             'questions' => [
                 ['prompt' => 'Quel outil utiliser pour connaître le type et la valeur d’un résultat ?', 'answer' => '`var_dump()` affiche les deux dans le terminal.'],
